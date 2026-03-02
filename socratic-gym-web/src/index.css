@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #705dac;
+  --color-accent-gold: #D4AF37;
+  --color-creamy-gold: #F5E6BE;
+  --color-background-dark: #0F0E17;
+
+  --font-display: "Playfair Display", "Noto Serif KR", serif;
+  --font-sans: "Noto Sans KR", sans-serif;
+
+  --radius-DEFAULT: 1rem;
+  --radius-lg: 2rem;
+  --radius-xl: 3rem;
+  --radius-full: 9999px;
+}
+
+:root {
+  --bg-dark: #0F0E17;
+  --gold-glow: rgba(212, 175, 55, 0.4);
+}
+
+body {
+  background-color: var(--bg-dark);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  min-height: 100dvh;
+  font-family: "Noto Sans KR", sans-serif;
+  color: #F5E6BE;
+  -webkit-font-smoothing: antialiased;
+}
+
+.bg-gradient-mesh {
+  background: radial-gradient(circle at 50% 50%, rgba(112, 93, 172, 0.18) 0%, rgba(212, 175, 55, 0.08) 45%, rgba(15, 14, 23, 1) 100%);
+}
+
+.gold-glow {
+  text-shadow: 0 0 20px var(--gold-glow);
+}
+
+.amber-glow {
+  box-shadow: 0 0 50px rgba(212, 175, 55, 0.2);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+/* Material Symbols fix */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+}
