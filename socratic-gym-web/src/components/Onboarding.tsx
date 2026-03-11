@@ -10,8 +10,8 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
 
     const slides = [
         {
-            title: '60년의 지혜를 꺼낼 시간입니다',
-            description: 'AI와의 대화로 내 안의 이야기를,\n새롭게 발견해보세요.',
+            title: '당신의 지혜를 묻습니다',
+            description: '깊은 성찰의 대화로 내 안의 이야기를\n새롭게 발견해 보세요.',
             icon: 'lightbulb',
             bgGlow: 'bg-primary/20',
             accentGlow: 'bg-accent/10',
@@ -22,8 +22,8 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
             ]
         },
         {
-            title: '당신의 생각에 정중히 반박해 드립니다',
-            description: '소크라테스식 질문으로\n사고의 유연성을 키워드립니다.',
+            title: '소크라테스의 지혜를\n빌려드립니다',
+            description: '날카로운 질문과 따뜻한 성찰로\n당신 생각의 지평을 넓혀드립니다.',
             icon: 'psychology',
             bgGlow: 'bg-accent/20',
             accentGlow: 'bg-primary/10',
@@ -114,7 +114,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
                         {/* Content Card */}
                         <div className="glass-card rounded-xl p-8 w-full text-center relative overflow-hidden">
                             <div className="absolute inset-0 bg-primary/5 pointer-events-none" />
-                            <h2 className="font-serif text-[22px] font-bold leading-tight mb-4 text-white">
+                            <h2 className="font-serif text-[22px] font-bold leading-tight mb-4 text-white whitespace-pre-line">
                                 {current.title}
                             </h2>
                             <p className="text-[18px] font-light text-slate-300 leading-relaxed whitespace-pre-line">

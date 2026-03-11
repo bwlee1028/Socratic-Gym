@@ -26,10 +26,10 @@ export const Home: React.FC<HomeProps> = ({ onStartChat, onOpenInsight }) => {
                         className="relative"
                     >
                         <div className="absolute -top-10 -left-10 w-40 h-40 bg-accent-gold/10 rounded-full blur-[60px] pointer-events-none" />
-                        <h2 className="font-display text-3xl font-bold text-creamy-gold leading-tight mb-2">
-                            지혜로운 하루 되세요,<br />대표님
+                        <h2 className="font-display text-3xl font-bold text-creamy-gold leading-tight mb-2 text-center">
+                            지혜로운 하루 되세요,
                         </h2>
-                        <p className="text-slate-400 font-light">오늘도 내면의 목소리에 귀 기울여보세요.</p>
+                        <p className="text-slate-400 font-light text-center">오늘도 내면의 목소리에 귀 기울여보세요.</p>
                     </motion.div>
                 </section>
 
@@ -41,10 +41,10 @@ export const Home: React.FC<HomeProps> = ({ onStartChat, onOpenInsight }) => {
                         className="glass-card relative overflow-hidden rounded-3xl p-8 border border-white/10"
                     >
                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-[40px] -mr-16 -mt-16" />
-                        <div className="relative z-10">
-                            <span className="material-symbols-outlined text-accent-gold mb-4 text-3xl">psychology</span>
+                        <div className="relative z-10 flex flex-col items-center text-center">
+                            <span className="material-symbols-outlined text-accent-gold mb-4 text-5xl">psychology</span>
                             <h4 className="font-serif text-2xl font-bold text-white leading-snug mb-6">
-                                나의 은퇴 후<br />삶의 의미는 무엇인가요?
+                                지금 내 마음은 무엇을<br />말하고 있을까요?
                             </h4>
                             <button onClick={onStartChat} className="w-full py-4 bg-gradient-to-r from-accent-gold to-primary rounded-full text-background-dark font-bold text-lg amber-glow transition-transform active:scale-95">
                                 대화 시작하기
@@ -93,10 +93,13 @@ export const Home: React.FC<HomeProps> = ({ onStartChat, onOpenInsight }) => {
                 {/* Quote Section */}
                 <section className="mb-8 px-4 text-center">
                     <div className="w-12 h-px bg-accent-gold/30 mx-auto mb-6" />
-                    <p className="font-serif italic text-slate-400 leading-relaxed mb-2">
-                        "검토되지 않은 삶은 살 가치가 없다"
+                    <p className="font-serif font-bold text-white text-lg leading-relaxed mb-1">
+                        성찰하지 않는 삶은 살 가치가 없다
                     </p>
-                    <p className="text-xs text-slate-500 uppercase tracking-widest">- 소크라테스 -</p>
+                    <p className="font-serif font-bold text-white text-sm leading-relaxed mb-3">
+                        The unexamined life is not worth living
+                    </p>
+                    <p className="font-serif font-bold text-white text-xs uppercase tracking-widest">- 소크라테스 -</p>
                 </section>
             </main>
 

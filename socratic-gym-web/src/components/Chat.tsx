@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { askSocrates } from '../services/geminiService';
+import type { ChatMessage } from '../services/geminiService';
 
 interface ChatProps {
     topic?: string;
@@ -13,6 +15,8 @@ interface Message {
     time: string;
 }
 
+
+
 const INITIAL_MESSAGES: Message[] = [
     {
         id: 1,
@@ -23,40 +27,69 @@ const INITIAL_MESSAGES: Message[] = [
 ];
 
 export const Chat: React.FC<ChatProps> = ({ topic = '나의 은퇴 후 삶의 의미', onBack }) => {
-    const [messages, setMessages] = useState<Message[]>(INITIAL_MESSAGES);
+    // 1. 로컬 스토리지에서 기존 대화 내역 불러오기 (서버 저장 없이 브라우저 단독 저장)
+    const [messages, setMessages] = useState<Message[]>(() => {
+        const saved = localStorage.getItem('socratic-gym-chat');
+        if (saved) {
+            try {
+                return JSON.parse(saved);
+            } catch (e) {
+                console.error("로컬 스토리지 파싱 오류:", e);
+                return INITIAL_MESSAGES;
+            }
+        }
+        return INITIAL_MESSAGES;
+    });
     const [input, setInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
-    const [depth, setDepth] = useState(1);
+
+    // 2. 로컬 스토리지에서 진행 상태 (depth) 불러오기
+    const [depth, setDepth] = useState(() => {
+        const savedDepth = localStorage.getItem('socratic-gym-depth');
+        return savedDepth ? parseInt(savedDepth, 10) : 1;
+    });
     const scrollRef = useRef<HTMLDivElement>(null);
 
     const maxDepth = 5;
     const progressPercent = (depth / maxDepth) * 100;
 
+    // 3. 메시지나 depth가 변경될 때마다 로컬 스토리지에 업데이트
+    useEffect(() => {
+        localStorage.setItem('socratic-gym-chat', JSON.stringify(messages));
+    }, [messages]);
+
+    useEffect(() => {
+        localStorage.setItem('socratic-gym-depth', depth.toString());
+    }, [depth]);
+
+    // 4. [긴급 복구 로직] 저장된 첫 메세지에 '코다리'가 포함되어 있다면 강제 초기화 (한 번만 실행)
+    useEffect(() => {
+        if (messages.length > 0 && messages[0].text.includes('코다리')) {
+            console.log("이전 페르소나 감지: 대화창 원상 복구 실행");
+            localStorage.removeItem('socratic-gym-chat');
+            localStorage.removeItem('socratic-gym-depth');
+            setMessages(INITIAL_MESSAGES);
+            setDepth(1);
+        }
+    }, []);
+
     useEffect(() => {
         scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
     }, [messages, isTyping]);
 
-    const generateAIResponse = (userMessage: string): string => {
-        const responses = [
-            `흥미로운 관점이시네요. "${userMessage.slice(0, 15)}..."라고 하셨는데, 그 생각의 근거는 무엇인가요? 혹시 그 반대의 가능성도 생각해보신 적이 있으신가요?`,
-            `대표님, 그 말씀을 듣고 한 가지 더 여쭤보고 싶습니다.\n\n만약 지금 말씀하신 것이 사실이 아니라면, 대표님의 삶은 어떻게 달라질까요?`,
-            `깊이 있는 통찰이십니다. 소크라테스라면 이렇게 물었을 것입니다:\n\n"정말로 그것이 두려움의 본질인가, 아니면 아직 발견되지 않은 가능성인가?"`,
-            `대표님께서 말씀하신 부분이 매우 중요합니다.\n\n그렇다면, 그 걱정이 현실이 된다고 해도, 대표님이 여전히 지킬 수 있는 가치는 무엇이 있을까요?`,
-            `잠시 다른 각도에서 바라볼까요?\n\n지금 대표님이 말씀하신 것을 가장 친한 벗이 했다면, 대표님은 어떤 조언을 해주시겠습니까?`,
-        ];
-        return responses[Math.floor(Math.random() * responses.length)];
-    };
 
-    const handleSend = () => {
-        if (!input.trim()) return;
+
+    const handleSend = async () => {
+        if (!input.trim() || isTyping) return;
 
         const now = new Date();
         const timeStr = now.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', hour12: true });
+        const userText = input.trim();
 
         const userMsg: Message = {
             id: messages.length + 1,
             sender: 'user',
-            text: input.trim(),
+            text: userText,
             time: timeStr,
         };
 
@@ -64,21 +97,39 @@ export const Chat: React.FC<ChatProps> = ({ topic = '나의 은퇴 후 삶의 �
         setInput('');
         setIsTyping(true);
 
-        // Simulate AI thinking
-        setTimeout(() => {
+        try {
+            // 히스토리를 API 포맷(ChatMessage[])으로 변환
+            const history: ChatMessage[] = messages.map(msg => ({
+                role: msg.sender === 'user' ? 'user' : 'model',
+                parts: [{ text: msg.text }]
+            }));
+
+            // Gemini API 호출
+            const aiResponseText = await askSocrates(history, userText);
+
             const aiMsg: Message = {
                 id: messages.length + 2,
                 sender: 'ai',
-                text: generateAIResponse(userMsg.text),
+                text: aiResponseText,
                 time: new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', hour12: true }),
             };
             setMessages((prev) => [...prev, aiMsg]);
-            setIsTyping(false);
+
             // Increase depth every 2 exchanges
             if ((messages.length + 2) % 4 === 0 && depth < maxDepth) {
                 setDepth((d) => d + 1);
             }
-        }, 1500 + Math.random() * 1500);
+        } catch (error: any) {
+            const errorMsg: Message = {
+                id: messages.length + 2,
+                sender: 'ai',
+                text: error.message || "오류가 발생했습니다.",
+                time: new Date().toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', hour12: true }),
+            };
+            setMessages((prev) => [...prev, errorMsg]);
+        } finally {
+            setIsTyping(false);
+        }
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -101,10 +152,26 @@ export const Chat: React.FC<ChatProps> = ({ topic = '나의 은퇴 후 삶의 �
                         <span className="material-symbols-outlined text-2xl">arrow_back_ios</span>
                     </button>
                     <div className="text-center flex-1 px-4">
-                        <h1 className="font-serif text-base font-bold text-white truncate">{topic}</h1>
+                        <h1 className="font-serif text-base font-bold text-white truncate">소크라테스의 지혜</h1>
                         <p className="text-[11px] text-primary/80 mt-0.5 tracking-wider">사고의 깊이 {depth}단계</p>
                     </div>
-                    <div className="w-8" />
+                    <div className="w-8 flex justify-end">
+                        {/* 4. 대화 초기화 (로컬 스토리지 비우기) 버튼 추가 */}
+                        <button
+                            onClick={() => {
+                                if (window.confirm("사고의 흔적(대화 내역)을 모두 지우시겠습니까?")) {
+                                    localStorage.removeItem('socratic-gym-chat');
+                                    localStorage.removeItem('socratic-gym-depth');
+                                    setMessages(INITIAL_MESSAGES);
+                                    setDepth(1);
+                                }
+                            }}
+                            className="text-slate-500 hover:text-accent-gold transition-colors"
+                            title="새로운 대화 시작 (기록 삭제)"
+                        >
+                            <span className="material-symbols-outlined text-xl">refresh</span>
+                        </button>
+                    </div>
                 </div>
                 {/* Progress Bar */}
                 <div className="w-full h-1 bg-slate-800/50">
@@ -139,8 +206,8 @@ export const Chat: React.FC<ChatProps> = ({ topic = '나의 은퇴 후 삶의 �
                             <div className={`max-w-[80%] flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}>
                                 <div
                                     className={`px-5 py-4 rounded-3xl text-[15px] leading-relaxed whitespace-pre-line ${msg.sender === 'ai'
-                                            ? 'bg-primary/10 border border-primary/15 text-slate-200 rounded-tl-lg'
-                                            : 'bg-accent-gold/10 border border-accent-gold/15 text-creamy-gold rounded-tr-lg'
+                                        ? 'bg-primary/10 border border-primary/15 text-slate-200 rounded-tl-lg'
+                                        : 'bg-accent-gold/10 border border-accent-gold/15 text-creamy-gold rounded-tr-lg'
                                         }`}
                                 >
                                     {msg.text}
@@ -202,8 +269,8 @@ export const Chat: React.FC<ChatProps> = ({ topic = '나의 은퇴 후 삶의 �
                         onClick={handleSend}
                         disabled={!input.trim()}
                         className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 transition-all ${input.trim()
-                                ? 'bg-gradient-to-r from-accent-gold to-primary text-background-dark amber-glow active:scale-90'
-                                : 'bg-slate-800 text-slate-600'
+                            ? 'bg-gradient-to-r from-accent-gold to-primary text-background-dark amber-glow active:scale-90'
+                            : 'bg-slate-800 text-slate-600'
                             }`}
                     >
                         <span className="material-symbols-outlined text-xl">arrow_upward</span>
